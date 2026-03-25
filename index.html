@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Runner - Endless Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2d2d3d 50%, #1a1a2e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .game-container {
+            background: #2a2a3a;
+            border: 2px solid #3a3a4a;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #a0a0b0;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .score-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #8a8aaa;
+            margin-bottom: 10px;
+        }
+
+        .high-score {
+            font-size: 16px;
+            color: #6a6a8a;
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            border: 3px solid #4a4a6a;
+            border-radius: 8px;
+            display: block;
+        }
+
+        .instructions {
+            margin-top: 15px;
+            color: #7a7a9a;
+            font-size: 14px;
+        }
+
+        .game-over {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(42, 42, 58, 0.98);
+            border: 2px solid #5a5a7a;
+            padding: 30px 50px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+
+        .game-over h2 {
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+
+        .game-over p {
+            color: #9a9aba;
+            margin-bottom: 20px;
+        }
+
+        .restart-btn {
+            background: #5a5a8a;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #6a6a9a;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" style="position: relative;">
+        <h1>🐱 Cat Runner 🐱 <span id="themeBadge" style="font-size: 16px; margin-left: 10px;"></span></h1>
+        <div class="score-display">Score: <span id="score">0</span></div>
+        <div class="high-score">High Score: <span id="highScore">0</span></div>
+        <canvas id="gameCanvas" width="800" height="300"></canvas>
+        <div class="instructions">
+            Press <strong>SPACE</strong> or <strong>UP ARROW</strong> to jump | Avoid the dogs, rats, crows (day), and owls (night)!
+        </div>
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <p>Your Score: <span id="finalScore">0</span></p>
+            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game state
+        let gameRunning = true;
+        let score = 0;
+        let highScore = localStorage.getItem('catRunnerHighScore') || 0;
+        let gameSpeed = 6;
+        let frameCount = 0;
+        let isDarkMode = false;
+        let lastThemeToggleScore = 0;
+
+        document.getElementById('highScore').textContent = highScore;
+
+        function updateThemeBadge() {
+            const badge = document.getElementById('themeBadge');
+            badge.textContent = isDarkMode ? '🌙 Night' : '☀️ Day';
+        }
+
+        // Initialize theme badge
+        updateThemeBadge();
+
+        // Cat (player)
+        const cat = {
+            x: 100,
+            y: 200,
+            width: 50,
+            height: 50,
+            velocityY: 0,
+            gravity: 0.8,
+            jumpForce: -15,
+            grounded: true,
+
+            jump() {
+                if (this.grounded) {
+                    this.velocityY = this.jumpForce;
+                    this.grounded = false;
+                }
+            },
+
+            update() {
+                this.velocityY += this.gravity;
+                this.y += this.velocityY;
+
+                // Ground collision
+                if (this.y >= 200) {
+                    this.y = 200;
+                    this.velocityY = 0;
+                    this.grounded = true;
+                }
+            },
+
+            draw() {
+                // Cat tail (on left since cat faces right)
+                ctx.strokeStyle = '#FFA500';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y + 25);
+                ctx.quadraticCurveTo(this.x - 10, this.y + 15, this.x - 5, this.y + 35);
+                ctx.stroke();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+
+                // Cat body
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 25, this.y + 30, 20, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cat head (on right side - facing right)
+                ctx.beginPath();
+                ctx.arc(this.x + 40, this.y + 15, 15, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cat ears
+                ctx.beginPath();
+                ctx.moveTo(this.x + 30, this.y + 8);
+                ctx.lineTo(this.x + 35, this.y - 5);
+                ctx.lineTo(this.x + 43, this.y + 8);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.x + 43, this.y + 8);
+                ctx.lineTo(this.x + 50, this.y - 5);
+                ctx.lineTo(this.x + 55, this.y + 8);
+                ctx.fill();
+
+                // Cat eyes (looking right)
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x + 35, this.y + 12, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + 45, this.y + 12, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cat legs
+                ctx.fillStyle = '#FFA500';
+                const legOffset = Math.sin(frameCount * 0.3) * 3;
+                ctx.fillRect(this.x + 15, this.y + 40, 5, 10 + legOffset);
+                ctx.fillRect(this.x + 35, this.y + 40, 5, 10 - legOffset);
+            }
+        };
+
+        // Obstacles
+        let obstacles = [];
+        let nextSpawnTime = 100;
+
+        class Dog {
+            constructor() {
+                this.x = canvas.width;
+                this.y = 210;
+                this.width = 40;
+                this.height = 40;
+                this.type = 'dog';
+            }
+
+            update() {
+                this.x -= gameSpeed;
+            }
+
+            draw() {
+                // Dog body (standing)
+                ctx.fillStyle = '#8B4513';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 25, this.y + 20, 18, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dog head (facing left - on left side)
+                ctx.beginPath();
+                ctx.ellipse(this.x + 8, this.y + 10, 12, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Snout (pointing left)
+                ctx.fillStyle = '#D2691E';
+                ctx.beginPath();
+                ctx.ellipse(this.x - 3, this.y + 12, 8, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dog nose (black, on left)
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x - 8, this.y + 10, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dog eye (on left side, looking left)
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(this.x + 5, this.y + 6, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x + 4, this.y + 6, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dog ears (pointed, facing left)
+                ctx.fillStyle = '#8B4513';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 12, this.y + 2);
+                ctx.lineTo(this.x + 8, this.y - 10);
+                ctx.lineTo(this.x + 4, this.y + 3);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.x + 8, this.y + 3);
+                ctx.lineTo(this.x + 4, this.y - 8);
+                ctx.lineTo(this.x, this.y + 4);
+                ctx.fill();
+
+                // Dog legs (standing)
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(this.x + 15, this.y + 25, 6, 20);
+                ctx.fillRect(this.x + 32, this.y + 25, 6, 20);
+
+                // Paws
+                ctx.fillStyle = '#654321';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 18, this.y + 45, 5, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(this.x + 35, this.y + 45, 5, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Tail (on right side, since facing left)
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 43, this.y + 15);
+                ctx.quadraticCurveTo(this.x + 52, this.y + 5, this.x + 48, this.y + 20);
+                ctx.stroke();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+            }
+        }
+
+        class Crow {
+            constructor() {
+                this.x = canvas.width;
+                // Height distribution: 50% mid (must jump), 30% high (jump under), 20% low (jump over)
+                const heightRoll = Math.random();
+                if (heightRoll < 0.5) {
+                    // 50% - Mid range: forces jump (within cat's path)
+                    this.y = 160 + Math.random() * 30; // 160-190
+                } else if (heightRoll < 0.8) {
+                    // 30% - High: can jump under
+                    this.y = 80 + Math.random() * 70; // 80-150
+                } else {
+                    // 20% - Low: must jump over
+                    this.y = 190 + Math.random() * 20; // 190-210
+                }
+                this.width = 40;
+                this.height = 30;
+                this.type = 'crow';
+                this.wingOffset = 0;
+            }
+
+            update() {
+                this.x -= gameSpeed;
+                this.wingOffset += 0.3;
+            }
+
+            draw() {
+                const wingY = Math.sin(this.wingOffset) * 5;
+
+                // Tail (on right since crow faces left)
+                ctx.fillStyle = '#1a1a1a';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 45, this.y + 15);
+                ctx.lineTo(this.x + 55, this.y + 10);
+                ctx.lineTo(this.x + 55, this.y + 20);
+                ctx.fill();
+
+                // Crow body
+                ctx.beginPath();
+                ctx.ellipse(this.x + 20, this.y + 15, 15, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Crow head (on left side - facing left)
+                ctx.beginPath();
+                ctx.arc(this.x + 5, this.y + 10, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Beak (pointing left)
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.moveTo(this.x - 5, this.y + 10);
+                ctx.lineTo(this.x - 15, this.y + 12);
+                ctx.lineTo(this.x - 5, this.y + 14);
+                ctx.fill();
+
+                // Eye
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(this.x + 2, this.y + 8, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x + 1, this.y + 8, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Wings
+                ctx.fillStyle = '#1a1a1a';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 25, this.y + 12);
+                ctx.quadraticCurveTo(this.x + 30, this.y - 5 + wingY, this.x + 15, this.y + 5);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.x + 25, this.y + 18);
+                ctx.quadraticCurveTo(this.x + 30, this.y + 35 - wingY, this.x + 15, this.y + 25);
+                ctx.fill();
+            }
+        }
+
+        class Owl {
+            constructor() {
+                this.x = canvas.width;
+                // Height distribution: 50% mid (must jump), 30% high (jump under), 20% low (jump over)
+                const heightRoll = Math.random();
+                if (heightRoll < 0.5) {
+                    // 50% - Mid range: forces jump (within cat's path)
+                    this.y = 160 + Math.random() * 30; // 160-190
+                } else if (heightRoll < 0.8) {
+                    // 30% - High: can jump under
+                    this.y = 80 + Math.random() * 70; // 80-150
+                } else {
+                    // 20% - Low: must jump over
+                    this.y = 190 + Math.random() * 20; // 190-210
+                }
+                this.width = 45;
+                this.height = 35;
+                this.type = 'owl';
+                this.wingOffset = 0;
+            }
+
+            update() {
+                this.x -= gameSpeed;
+                this.wingOffset += 0.3;
+            }
+
+            draw() {
+                const wingY = Math.sin(this.wingOffset) * 5;
+
+                // Tail (on right since owl faces left)
+                ctx.fillStyle = '#D4D4D4';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 45, this.y + 15);
+                ctx.lineTo(this.x + 55, this.y + 10);
+                ctx.lineTo(this.x + 55, this.y + 20);
+                ctx.fill();
+
+                // Owl body (white/gray)
+                ctx.fillStyle = '#F5F5F5';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 20, this.y + 18, 16, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Owl body detail (feathers)
+                ctx.fillStyle = '#E0E0E0';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 20, this.y + 22, 12, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Owl head (on left side - facing left)
+                ctx.fillStyle = '#F5F5F5';
+                ctx.beginPath();
+                ctx.arc(this.x + 5, this.y + 10, 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ear tufts (owl ears)
+                ctx.fillStyle = '#D4D4D4';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 12, this.y + 2);
+                ctx.lineTo(this.x + 8, this.y - 8);
+                ctx.lineTo(this.x + 2, this.y + 3);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y + 3);
+                ctx.lineTo(this.x + 2, this.y - 6);
+                ctx.lineTo(this.x - 3, this.y + 5);
+                ctx.fill();
+
+                // Big owl eyes (facing left)
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(this.x + 2, this.y + 8, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + 10, this.y + 8, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pupils (big and round, looking left)
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x + 1, this.y + 8, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + 9, this.y + 8, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Beak (small, pointing left)
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.moveTo(this.x - 5, this.y + 12);
+                ctx.lineTo(this.x - 12, this.y + 14);
+                ctx.lineTo(this.x - 5, this.y + 16);
+                ctx.fill();
+
+                // Wings
+                ctx.fillStyle = '#E8E8E8';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 25, this.y + 15);
+                ctx.quadraticCurveTo(this.x + 30, this.y - 3 + wingY, this.x + 15, this.y + 7);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.x + 25, this.y + 21);
+                ctx.quadraticCurveTo(this.x + 30, this.y + 38 - wingY, this.x + 15, this.y + 28);
+                ctx.fill();
+            }
+        }
+
+        class Rat {
+            constructor() {
+                this.x = canvas.width;
+                this.y = 245;
+                this.targetY = 200;
+                this.width = 35;
+                this.height = 28;
+                this.type = 'rat';
+                this.emerging = true;
+                this.emergeProgress = 0;
+            }
+
+            update() {
+                this.x -= gameSpeed;
+
+                // Emerge from ground animation
+                if (this.emerging) {
+                    this.emergeProgress += 0.05;
+                    if (this.emergeProgress >= 1) {
+                        this.emergeProgress = 1;
+                        this.emerging = false;
+                    }
+                    this.y = 245 - (28 * this.emergeProgress);
+                }
+            }
+
+            draw() {
+                const drawY = this.y;
+
+                // Rat tail (long and pink) - on right since rat faces left
+                ctx.strokeStyle = '#FFB6C1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 30, drawY + 18);
+                ctx.quadraticCurveTo(this.x + 45, drawY + 24, this.x + 42, drawY + 30);
+                ctx.stroke();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+
+                // Rat body (smaller)
+                ctx.fillStyle = '#808080';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 18, drawY + 15, 15, 11, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rat head (on left side - facing left)
+                ctx.beginPath();
+                ctx.ellipse(this.x + 3, drawY + 12, 9, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rat ears (smaller)
+                ctx.fillStyle = '#FFB6C1';
+                ctx.beginPath();
+                ctx.arc(this.x + 1, drawY + 5, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#808080';
+                ctx.beginPath();
+                ctx.arc(this.x + 1, drawY + 5, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFB6C1';
+                ctx.beginPath();
+                ctx.arc(this.x + 6, drawY + 7, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#808080';
+                ctx.beginPath();
+                ctx.arc(this.x + 6, drawY + 7, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rat eye (red and menacing) - on left side
+                ctx.fillStyle = '#FF0000';
+                ctx.beginPath();
+                ctx.arc(this.x - 1, drawY + 10, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x - 2, drawY + 10, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rat nose (pink) - on left
+                ctx.fillStyle = '#FFB6C1';
+                ctx.beginPath();
+                ctx.arc(this.x - 6, drawY + 13, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Whiskers (pointing left)
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 0.5;
+                ctx.beginPath();
+                ctx.moveTo(this.x - 5, drawY + 12);
+                ctx.lineTo(this.x - 12, drawY + 9);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(this.x - 5, drawY + 13);
+                ctx.lineTo(this.x - 12, drawY + 13);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(this.x - 5, drawY + 14);
+                ctx.lineTo(this.x - 12, drawY + 17);
+                ctx.stroke();
+
+                // Front teeth (on left side)
+                ctx.fillStyle = '#FFF';
+                ctx.fillRect(this.x - 8, drawY + 14, 2, 3);
+                ctx.fillRect(this.x - 6, drawY + 14, 2, 3);
+            }
+        }
+
+        function spawnObstacle() {
+            const random = Math.random();
+
+            // Determine obstacle type - more birds!
+            let obstacleType;
+            if (random < 0.45) {
+                obstacleType = 'dog';
+            } else if (random < 0.75) {
+                obstacleType = isDarkMode ? 'owl' : 'crow';
+            } else {
+                obstacleType = 'rat';
+            }
+
+            // Check for horizontal stacking (2 side by side) - 20% chance
+            const horizontalStack = Math.random() < 0.2;
+
+            // Check for vertical stacking (only for dogs) - 20% chance
+            const verticalStack = obstacleType === 'dog' && Math.random() < 0.2;
+
+            // Spawn obstacles
+            if (obstacleType === 'dog') {
+                if (horizontalStack && verticalStack) {
+                    // 4 dogs: 2 stacked vertically, 2 pairs side by side
+                    const dog1 = new Dog();
+                    const dog2 = new Dog();
+                    const dog3 = new Dog();
+                    const dog4 = new Dog();
+
+                    // First stack (left)
+                    dog1.x = canvas.width;
+                    dog2.x = canvas.width;
+                    dog2.y = 175; // Higher (lower Y value)
+
+                    // Second stack (right, offset by 30px)
+                    dog3.x = canvas.width + 30;
+                    dog4.x = canvas.width + 30;
+                    dog4.y = 175;
+
+                    obstacles.push(dog1, dog2, dog3, dog4);
+                } else if (horizontalStack) {
+                    // 2 dogs side by side
+                    const dog1 = new Dog();
+                    const dog2 = new Dog();
+
+                    dog1.x = canvas.width;
+                    dog2.x = canvas.width + 30; // Offset to the right
+
+                    obstacles.push(dog1, dog2);
+                } else if (verticalStack) {
+                    // 2 dogs stacked vertically
+                    const dog1 = new Dog();
+                    const dog2 = new Dog();
+
+                    dog1.x = canvas.width;
+                    dog2.x = canvas.width;
+                    dog2.y = 175; // Higher up (lower Y value = higher on screen)
+
+                    obstacles.push(dog1, dog2);
+                } else {
+                    // Single dog
+                    obstacles.push(new Dog());
+                }
+            } else if (obstacleType === 'crow' || obstacleType === 'owl') {
+                if (horizontalStack) {
+                    // 2 birds side by side (at different heights for challenge)
+                    const bird1Class = obstacleType === 'owl' ? Owl : Crow;
+                    const bird2Class = obstacleType === 'owl' ? Owl : Crow;
+
+                    const bird1 = new bird1Class();
+                    const bird2 = new bird2Class();
+
+                    bird1.x = canvas.width;
+                    bird2.x = canvas.width + 50; // Offset to the right
+
+                    // Ensure bird2 is at a different height (slightly higher or lower)
+                    // Make sure it stays in playable range (80-210)
+                    if (bird1.y < 150) {
+                        bird2.y = bird1.y + 30; // Move lower
+                    } else {
+                        bird2.y = Math.max(80, bird1.y - 30); // Move higher
+                    }
+                    bird2.y = Math.min(210, bird2.y); // Cap at 210
+
+                    obstacles.push(bird1, bird2);
+                } else {
+                    // Single bird
+                    const birdClass = obstacleType === 'owl' ? Owl : Crow;
+                    obstacles.push(new birdClass());
+                }
+            } else {
+                // Rat (never stacks)
+                obstacles.push(new Rat());
+            }
+
+            // Set random time for next spawn - balanced gaps that decrease slightly with speed
+            // Keeps game playable while still challenging
+            const speedMultiplier = Math.max(0.65, 1 - (gameSpeed - 6) * 0.015);
+            const minGap = Math.floor(45 * speedMultiplier);
+            const maxGap = Math.floor(75 * speedMultiplier);
+            nextSpawnTime = frameCount + minGap + Math.random() * (maxGap - minGap);
+        }
+
+        function checkCollision(cat, obstacle) {
+            // Smaller hitbox for fairness
+            const catBox = {
+                x: cat.x + 10,
+                y: cat.y + 5,
+                width: cat.width - 20,
+                height: cat.height - 10
+            };
+
+            const obsBox = {
+                x: obstacle.x + 5,
+                y: obstacle.y + 5,
+                width: obstacle.width - 10,
+                height: obstacle.height - 10
+            };
+
+            return catBox.x < obsBox.x + obsBox.width &&
+                   catBox.x + catBox.width > obsBox.x &&
+                   catBox.y < obsBox.y + obsBox.height &&
+                   catBox.y + catBox.height > obsBox.y;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('catRunnerHighScore', highScore);
+                document.getElementById('highScore').textContent = highScore;
+            }
+        }
+
+        function restartGame() {
+            gameRunning = true;
+            score = 0;
+            gameSpeed = 6;
+            obstacles = [];
+            cat.y = 200;
+            cat.velocityY = 0;
+            document.getElementById('score').textContent = score;
+            document.getElementById('gameOver').style.display = 'none';
+            frameCount = 0;
+            isDarkMode = false;
+            lastThemeToggleScore = 0;
+            nextSpawnTime = 100;
+            gameLoop();
+        }
+
+        function drawGround() {
+            if (isDarkMode) {
+                // Dark, ominous ground
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(0, 250, canvas.width, 50);
+
+                // Dead grass
+                ctx.fillStyle = '#0d2d0d';
+                ctx.fillRect(0, 245, canvas.width, 8);
+            } else {
+                // Barren, dangerous-looking ground
+                ctx.fillStyle = '#4a4035';
+                ctx.fillRect(0, 250, canvas.width, 50);
+
+                // Withered grass
+                ctx.fillStyle = '#2d4a1a';
+                ctx.fillRect(0, 245, canvas.width, 8);
+            }
+        }
+
+        function drawBackground() {
+            if (isDarkMode) {
+                // Dark mode - ominous night sky
+                const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+                gradient.addColorStop(0, '#000000');
+                gradient.addColorStop(0.5, '#0d0d1a');
+                gradient.addColorStop(1, '#1a1a2e');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, 250);
+
+                // Creepy stars (dim, blood-red tint)
+                ctx.fillStyle = `rgba(255, 200, 200, ${0.3 + Math.sin(frameCount * 0.1) * 0.2})`;
+                for (let i = 0; i < 40; i++) {
+                    const x = (i * 73 + frameCount * 0.2) % canvas.width;
+                    const y = (i * 37) % 200;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Ominous blood moon
+                ctx.fillStyle = '#8B0000';
+                ctx.beginPath();
+                ctx.arc(650, 60, 30, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#1a0000';
+                ctx.beginPath();
+                ctx.arc(655, 55, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dark, menacing clouds
+                ctx.fillStyle = 'rgba(30, 30, 50, 0.6)';
+                drawCloud(100 - (frameCount * 0.5) % 900, 50);
+                drawCloud(400 - (frameCount * 0.5) % 900, 80);
+                drawCloud(700 - (frameCount * 0.5) % 900, 40);
+            } else {
+                // Day mode - dark, threatening stormy sky
+                const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+                gradient.addColorStop(0, '#4a4a5a');
+                gradient.addColorStop(0.5, '#5a5a6a');
+                gradient.addColorStop(1, '#6a6a7a');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, 250);
+
+                // Dim, threatening sun (mostly obscured)
+                ctx.fillStyle = '#CC6600';
+                ctx.beginPath();
+                ctx.arc(650, 60, 30, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dark storm clouds
+                ctx.fillStyle = 'rgba(60, 60, 80, 0.9)';
+                drawCloud(100 - (frameCount * 0.5) % 900, 50);
+                drawCloud(400 - (frameCount * 0.5) % 900, 80);
+                drawCloud(700 - (frameCount * 0.5) % 900, 40);
+
+                // Add some darker overlay clouds
+                ctx.fillStyle = 'rgba(40, 40, 60, 0.7)';
+                drawCloud(150 - (frameCount * 0.3) % 900, 70);
+                drawCloud(500 - (frameCount * 0.3) % 900, 100);
+            }
+        }
+
+        function drawCloud(x, y) {
+            ctx.beginPath();
+            ctx.arc(x, y, 20, 0, Math.PI * 2);
+            ctx.arc(x + 25, y - 10, 25, 0, Math.PI * 2);
+            ctx.arc(x + 50, y, 20, 0, Math.PI * 2);
+            ctx.arc(x + 25, y + 5, 15, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            frameCount++;
+
+            // Draw background
+            drawBackground();
+            drawGround();
+
+            // Update and draw cat
+            cat.update();
+            cat.draw();
+
+            // Spawn obstacles at random intervals
+            if (frameCount >= nextSpawnTime) {
+                spawnObstacle();
+            }
+
+            // Update and draw obstacles
+            obstacles.forEach((obstacle, index) => {
+                obstacle.update();
+                obstacle.draw();
+
+                // Remove off-screen obstacles
+                if (obstacle.x + obstacle.width < 0) {
+                    obstacles.splice(index, 1);
+                }
+
+                // Check collision
+                if (checkCollision(cat, obstacle)) {
+                    gameOver();
+                }
+            });
+
+            // Update score
+            if (frameCount % 10 === 0) {
+                score++;
+                document.getElementById('score').textContent = score;
+
+                // Increase speed much faster and to much higher values
+                if (score % 50 === 0 && gameSpeed < 30) {
+                    gameSpeed += 0.8;
+                }
+
+                // Toggle theme every 300 score
+                if (score > 0 && score % 300 === 0 && score !== lastThemeToggleScore) {
+                    isDarkMode = !isDarkMode;
+                    lastThemeToggleScore = score;
+                    updateThemeBadge();
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Controls
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                if (gameRunning) {
+                    cat.jump();
+                } else {
+                    restartGame();
+                }
+            }
+        });
+
+        // Touch/click to jump
+        canvas.addEventListener('click', () => {
+            if (gameRunning) {
+                cat.jump();
+            } else {
+                restartGame();
+            }
+        });
+
+        // Start game
+        gameLoop();
+    </script>
+</body>
+</html>
