@@ -5,89 +5,108 @@
         }
 
         body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            background: linear-gradient(135deg, #1a1a2e 0%, #2d2d3d 50%, #1a1a2e 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        .game-container {
-            background: #2a2a3a;
-            border: 2px solid #3a3a4a;
-            border-radius: 12px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-            padding: 20px;
-            text-align: center;
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 1280px;
+            height: 720px;
+            background: #000;
         }
 
-        h1 {
-            color: #a0a0b0;
-            margin-bottom: 15px;
-            font-size: 28px;
-        }
-
-        .score-display {
-            font-size: 24px;
-            font-weight: bold;
-            color: #8a8aaa;
-            margin-bottom: 10px;
-        }
-
-        .high-score {
-            font-size: 16px;
-            color: #6a6a8a;
-            margin-bottom: 10px;
-        }
-
-        canvas {
-            border: 3px solid #4a4a6a;
-            border-radius: 8px;
+        #gameCanvas {
             display: block;
+            width: 100%;
+            height: 100%;
         }
 
-        .instructions {
-            margin-top: 15px;
-            color: #7a7a9a;
-            font-size: 14px;
-        }
-
-        .game-over {
-            display: none;
+        .overlay {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(42, 42, 58, 0.98);
+            background: rgba(42, 42, 58, 0.95);
             border: 2px solid #5a5a7a;
-            padding: 30px 50px;
+            padding: 40px 60px;
             border-radius: 12px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.6);
             text-align: center;
+            color: #a0a0b0;
+            z-index: 10;
         }
 
-        .game-over h2 {
-            color: #e74c3c;
-            margin-bottom: 10px;
-        }
-
-        .game-over p {
-            color: #9a9aba;
+        .overlay h1 {
+            font-size: 48px;
             margin-bottom: 20px;
+            color: #a0a0b0;
         }
 
-        .restart-btn {
+        .overlay p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #8a8aaa;
+        }
+
+        .overlay .score {
+            font-size: 36px;
+            font-weight: bold;
+            color: #8a8aaa;
+            margin: 20px 0;
+        }
+
+        .btn {
             background: #5a5a8a;
             color: white;
             border: none;
-            padding: 12px 30px;
-            font-size: 16px;
+            padding: 15px 40px;
+            font-size: 20px;
             border-radius: 6px;
             cursor: pointer;
             transition: background 0.3s;
         }
 
-        .restart-btn:hover {
+        .btn:hover {
             background: #6a6a9a;
-        }</style></head><body><div class="game-container" style="position: relative;"><h1>🐱 Cat Runner 🐱 <span id="themeBadge" style="font-size: 16px; margin-left: 10px;"></span></h1><div class="score-display">Score: <span id="score">0</span></div><div class="high-score">High Score: <span id="highScore">0</span></div><canvas id="gameCanvas" width="800" height="300"></canvas><div class="instructions">Press <strong>SPACE</strong> or <strong>UP ARROW</strong> to jump | Avoid the dogs, rats, crows (day), and owls (night)!</div><div class="game-over" id="gameOver"><h2>Game Over!</h2><p>Your Score: <span id="finalScore">0</span></p><button class="restart-btn" onclick="restartGame()">Play Again</button></div></div><script>const canvas=document.getElementById("gameCanvas"),ctx=canvas.getContext("2d");let gameRunning=!0,score=0,highScore=localStorage.getItem("catRunnerHighScore")||0,gameSpeed=6,frameCount=0,isDarkMode=!1,lastThemeToggleScore=0;function updateThemeBadge(){document.getElementById("themeBadge").textContent=isDarkMode?"🌙 Night":"☀️ Day"}document.getElementById("highScore").textContent=highScore,updateThemeBadge();const cat={x:100,y:200,width:50,height:50,velocityY:0,gravity:.8,jumpForce:-15,grounded:!0,jump(){this.grounded&&(this.velocityY=this.jumpForce,this.grounded=!1)},update(){this.velocityY+=this.gravity,this.y+=this.velocityY,this.y>=200&&(this.y=200,this.velocityY=0,this.grounded=!0)},draw(){ctx.strokeStyle="#FFA500",ctx.lineWidth=4,ctx.beginPath(),ctx.moveTo(this.x+5,this.y+25),ctx.quadraticCurveTo(this.x-10,this.y+15,this.x-5,this.y+35),ctx.stroke(),ctx.strokeStyle="#000",ctx.lineWidth=1,ctx.fillStyle="#FFA500",ctx.beginPath(),ctx.ellipse(this.x+25,this.y+30,20,15,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+40,this.y+15,15,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+30,this.y+8),ctx.lineTo(this.x+35,this.y-5),ctx.lineTo(this.x+43,this.y+8),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+43,this.y+8),ctx.lineTo(this.x+50,this.y-5),ctx.lineTo(this.x+55,this.y+8),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+35,this.y+12,3,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+45,this.y+12,3,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFA500";const t=3*Math.sin(.3*frameCount);ctx.fillRect(this.x+15,this.y+40,5,10+t),ctx.fillRect(this.x+35,this.y+40,5,10-t)}};let obstacles=[],nextSpawnTime=100;class Dog{constructor(){this.x=canvas.width,this.y=210,this.width=40,this.height=40,this.type="dog"}update(){this.x-=gameSpeed}draw(){ctx.fillStyle="#8B4513",ctx.beginPath(),ctx.ellipse(this.x+25,this.y+20,18,12,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+8,this.y+10,12,10,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#D2691E",ctx.beginPath(),ctx.ellipse(this.x-3,this.y+12,8,6,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x-8,this.y+10,4,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFF",ctx.beginPath(),ctx.arc(this.x+5,this.y+6,4,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+4,this.y+6,2,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#8B4513",ctx.beginPath(),ctx.moveTo(this.x+12,this.y+2),ctx.lineTo(this.x+8,this.y-10),ctx.lineTo(this.x+4,this.y+3),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+8,this.y+3),ctx.lineTo(this.x+4,this.y-8),ctx.lineTo(this.x,this.y+4),ctx.fill(),ctx.fillStyle="#8B4513",ctx.fillRect(this.x+15,this.y+25,6,20),ctx.fillRect(this.x+32,this.y+25,6,20),ctx.fillStyle="#654321",ctx.beginPath(),ctx.ellipse(this.x+18,this.y+45,5,3,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+35,this.y+45,5,3,0,0,2*Math.PI),ctx.fill(),ctx.strokeStyle="#8B4513",ctx.lineWidth=4,ctx.beginPath(),ctx.moveTo(this.x+43,this.y+15),ctx.quadraticCurveTo(this.x+52,this.y+5,this.x+48,this.y+20),ctx.stroke(),ctx.strokeStyle="#000",ctx.lineWidth=1}}class Crow{constructor(){this.x=canvas.width;const t=Math.random();this.y=t<.5?160+30*Math.random():t<.8?80+70*Math.random():190+20*Math.random(),this.width=40,this.height=30,this.type="crow",this.wingOffset=0}update(){this.x-=gameSpeed,this.wingOffset+=.3}draw(){const t=5*Math.sin(this.wingOffset);ctx.fillStyle="#1a1a1a",ctx.beginPath(),ctx.moveTo(this.x+45,this.y+15),ctx.lineTo(this.x+55,this.y+10),ctx.lineTo(this.x+55,this.y+20),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+20,this.y+15,15,10,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+5,this.y+10,10,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFA500",ctx.beginPath(),ctx.moveTo(this.x-5,this.y+10),ctx.lineTo(this.x-15,this.y+12),ctx.lineTo(this.x-5,this.y+14),ctx.fill(),ctx.fillStyle="#FFF",ctx.beginPath(),ctx.arc(this.x+2,this.y+8,3,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+1,this.y+8,1.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#1a1a1a",ctx.beginPath(),ctx.moveTo(this.x+25,this.y+12),ctx.quadraticCurveTo(this.x+30,this.y-5+t,this.x+15,this.y+5),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+25,this.y+18),ctx.quadraticCurveTo(this.x+30,this.y+35-t,this.x+15,this.y+25),ctx.fill()}}class Owl{constructor(){this.x=canvas.width;const t=Math.random();this.y=t<.5?160+30*Math.random():t<.8?80+70*Math.random():190+20*Math.random(),this.width=45,this.height=35,this.type="owl",this.wingOffset=0}update(){this.x-=gameSpeed,this.wingOffset+=.3}draw(){const t=5*Math.sin(this.wingOffset);ctx.fillStyle="#D4D4D4",ctx.beginPath(),ctx.moveTo(this.x+45,this.y+15),ctx.lineTo(this.x+55,this.y+10),ctx.lineTo(this.x+55,this.y+20),ctx.fill(),ctx.fillStyle="#F5F5F5",ctx.beginPath(),ctx.ellipse(this.x+20,this.y+18,16,12,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#E0E0E0",ctx.beginPath(),ctx.ellipse(this.x+20,this.y+22,12,6,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#F5F5F5",ctx.beginPath(),ctx.arc(this.x+5,this.y+10,12,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#D4D4D4",ctx.beginPath(),ctx.moveTo(this.x+12,this.y+2),ctx.lineTo(this.x+8,this.y-8),ctx.lineTo(this.x+2,this.y+3),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+5,this.y+3),ctx.lineTo(this.x+2,this.y-6),ctx.lineTo(this.x-3,this.y+5),ctx.fill(),ctx.fillStyle="#FFD700",ctx.beginPath(),ctx.arc(this.x+2,this.y+8,5,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+10,this.y+8,5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+1,this.y+8,2.5,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+9,this.y+8,2.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFA500",ctx.beginPath(),ctx.moveTo(this.x-5,this.y+12),ctx.lineTo(this.x-12,this.y+14),ctx.lineTo(this.x-5,this.y+16),ctx.fill(),ctx.fillStyle="#E8E8E8",ctx.beginPath(),ctx.moveTo(this.x+25,this.y+15),ctx.quadraticCurveTo(this.x+30,this.y-3+t,this.x+15,this.y+7),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+25,this.y+21),ctx.quadraticCurveTo(this.x+30,this.y+38-t,this.x+15,this.y+28),ctx.fill()}}class Rat{constructor(){this.x=canvas.width,this.y=245,this.targetY=200,this.width=35,this.height=28,this.type="rat",this.emerging=!0,this.emergeProgress=0}update(){this.x-=gameSpeed,this.emerging&&(this.emergeProgress+=.05,this.emergeProgress>=1&&(this.emergeProgress=1,this.emerging=!1),this.y=245-28*this.emergeProgress)}draw(){const t=this.y;ctx.strokeStyle="#FFB6C1",ctx.lineWidth=2,ctx.beginPath(),ctx.moveTo(this.x+30,t+18),ctx.quadraticCurveTo(this.x+45,t+24,this.x+42,t+30),ctx.stroke(),ctx.strokeStyle="#000",ctx.lineWidth=1,ctx.fillStyle="#808080",ctx.beginPath(),ctx.ellipse(this.x+18,t+15,15,11,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+3,t+12,9,7,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFB6C1",ctx.beginPath(),ctx.arc(this.x+1,t+5,6,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#808080",ctx.beginPath(),ctx.arc(this.x+1,t+5,3.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFB6C1",ctx.beginPath(),ctx.arc(this.x+6,t+7,5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#808080",ctx.beginPath(),ctx.arc(this.x+6,t+7,3,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FF0000",ctx.beginPath(),ctx.arc(this.x-1,t+10,2.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x-2,t+10,1.2,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFB6C1",ctx.beginPath(),ctx.arc(this.x-6,t+13,2.5,0,2*Math.PI),ctx.fill(),ctx.strokeStyle="#000",ctx.lineWidth=.5,ctx.beginPath(),ctx.moveTo(this.x-5,t+12),ctx.lineTo(this.x-12,t+9),ctx.stroke(),ctx.beginPath(),ctx.moveTo(this.x-5,t+13),ctx.lineTo(this.x-12,t+13),ctx.stroke(),ctx.beginPath(),ctx.moveTo(this.x-5,t+14),ctx.lineTo(this.x-12,t+17),ctx.stroke(),ctx.fillStyle="#FFF",ctx.fillRect(this.x-8,t+14,2,3),ctx.fillRect(this.x-6,t+14,2,3)}}function spawnObstacle(){const t=Math.random();let i;i=t<.45?"dog":t<.75?isDarkMode?"owl":"crow":"rat";const e=Math.random()<.2,c="dog"===i&&Math.random()<.2;if("dog"===i)if(e&&c){const t=new Dog,i=new Dog,e=new Dog,c=new Dog;t.x=canvas.width,i.x=canvas.width,i.y=175,e.x=canvas.width+30,c.x=canvas.width+30,c.y=175,obstacles.push(t,i,e,c)}else if(e){const t=new Dog,i=new Dog;t.x=canvas.width,i.x=canvas.width+30,obstacles.push(t,i)}else if(c){const t=new Dog,i=new Dog;t.x=canvas.width,i.x=canvas.width,i.y=175,obstacles.push(t,i)}else obstacles.push(new Dog);else if("crow"===i||"owl"===i)if(e){const t="owl"===i?Owl:Crow,e=new("owl"===i?Owl:Crow),c=new t;e.x=canvas.width,c.x=canvas.width+50,e.y<150?c.y=e.y+30:c.y=Math.max(80,e.y-30),c.y=Math.min(210,c.y),obstacles.push(e,c)}else{const t="owl"===i?Owl:Crow;obstacles.push(new t)}else obstacles.push(new Rat);const h=Math.max(.65,1-.015*(gameSpeed-6)),l=Math.floor(45*h),a=Math.floor(75*h);nextSpawnTime=frameCount+l+Math.random()*(a-l)}function checkCollision(t,i){const e=t.x+10,c=t.y+5,h=t.width-20,l=t.height-10,a=i.x+5,x=i.y+5,s=i.width-10,o=i.height-10;return e<a+s&&e+h>a&&c<x+o&&c+l>x}function gameOver(){gameRunning=!1,document.getElementById("finalScore").textContent=score,document.getElementById("gameOver").style.display="block",score>highScore&&(highScore=score,localStorage.setItem("catRunnerHighScore",highScore),document.getElementById("highScore").textContent=highScore)}function restartGame(){gameRunning=!0,score=0,gameSpeed=6,obstacles=[],cat.y=200,cat.velocityY=0,document.getElementById("score").textContent=score,document.getElementById("gameOver").style.display="none",frameCount=0,isDarkMode=!1,lastThemeToggleScore=0,nextSpawnTime=100,gameLoop()}function drawGround(){isDarkMode?(ctx.fillStyle="#1a1a1a",ctx.fillRect(0,250,canvas.width,50),ctx.fillStyle="#0d2d0d",ctx.fillRect(0,245,canvas.width,8)):(ctx.fillStyle="#4a4035",ctx.fillRect(0,250,canvas.width,50),ctx.fillStyle="#2d4a1a",ctx.fillRect(0,245,canvas.width,8))}function drawBackground(){if(isDarkMode){const t=ctx.createLinearGradient(0,0,0,250);t.addColorStop(0,"#000000"),t.addColorStop(.5,"#0d0d1a"),t.addColorStop(1,"#1a1a2e"),ctx.fillStyle=t,ctx.fillRect(0,0,canvas.width,250),ctx.fillStyle=`rgba(255, 200, 200, ${.3+.2*Math.sin(.1*frameCount)})`;for(let t=0;t<40;t++){const i=(73*t+.2*frameCount)%canvas.width,e=37*t%200;ctx.beginPath(),ctx.arc(i,e,1,0,2*Math.PI),ctx.fill()}ctx.fillStyle="#8B0000",ctx.beginPath(),ctx.arc(650,60,30,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#1a0000",ctx.beginPath(),ctx.arc(655,55,25,0,2*Math.PI),ctx.fill(),ctx.fillStyle="rgba(30, 30, 50, 0.6)",drawCloud(100-.5*frameCount%900,50),drawCloud(400-.5*frameCount%900,80),drawCloud(700-.5*frameCount%900,40)}else{const t=ctx.createLinearGradient(0,0,0,250);t.addColorStop(0,"#4a4a5a"),t.addColorStop(.5,"#5a5a6a"),t.addColorStop(1,"#6a6a7a"),ctx.fillStyle=t,ctx.fillRect(0,0,canvas.width,250),ctx.fillStyle="#CC6600",ctx.beginPath(),ctx.arc(650,60,30,0,2*Math.PI),ctx.fill(),ctx.fillStyle="rgba(60, 60, 80, 0.9)",drawCloud(100-.5*frameCount%900,50),drawCloud(400-.5*frameCount%900,80),drawCloud(700-.5*frameCount%900,40),ctx.fillStyle="rgba(40, 40, 60, 0.7)",drawCloud(150-.3*frameCount%900,70),drawCloud(500-.3*frameCount%900,100)}}function drawCloud(t,i){ctx.beginPath(),ctx.arc(t,i,20,0,2*Math.PI),ctx.arc(t+25,i-10,25,0,2*Math.PI),ctx.arc(t+50,i,20,0,2*Math.PI),ctx.arc(t+25,i+5,15,0,2*Math.PI),ctx.fill()}function gameLoop(){gameRunning&&(ctx.clearRect(0,0,canvas.width,canvas.height),frameCount++,drawBackground(),drawGround(),cat.update(),cat.draw(),frameCount>=nextSpawnTime&&spawnObstacle(),obstacles.forEach((t,i)=>{t.update(),t.draw(),t.x+t.width<0&&obstacles.splice(i,1),checkCollision(cat,t)&&gameOver()}),frameCount%10==0&&(score++,document.getElementById("score").textContent=score,score%50==0&&gameSpeed<30&&(gameSpeed+=.8),score>0&&score%300==0&&score!==lastThemeToggleScore&&(isDarkMode=!isDarkMode,lastThemeToggleScore=score,updateThemeBadge())),requestAnimationFrame(gameLoop))}document.addEventListener("keydown",t=>{"Space"!==t.code&&"ArrowUp"!==t.code||(t.preventDefault(),gameRunning?cat.jump():restartGame())}),canvas.addEventListener("click",()=>{gameRunning?cat.jump():restartGame()}),gameLoop()</script></body></html>
+        }
+
+        #startScreen {
+            display: flex;
+        }
+
+        #gameOverScreen {
+            display: none;
+        }
+
+        #countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 120px;
+            font-weight: bold;
+            color: #8a8aaa;
+            text-shadow: 0 0 20px rgba(138, 138, 170, 0.5);
+            display: none;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #a0a0b0;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }</style></head><body><div id="gameContainer"><canvas id="gameCanvas"></canvas><div id="hud" class="hidden">Score: <span id="score">0</span> | High Score: <span id="highScore">0</span> <span id="themeBadge" style="margin-left: 20px;"></span></div><div id="startScreen" class="overlay"><h1>🐱 Cat Runner 🐱</h1><p>Press SPACE or UP ARROW to jump<br>Avoid the dogs, rats, crows, and owls!</p><button class="btn" onclick="startCountdown()">Start Game</button></div><div id="gameOverScreen" class="overlay"><h1>Game Over!</h1><div class="score">Score: <span id="finalScore">0</span></div><button class="btn" onclick="startCountdown()">Play Again</button></div><div id="countdown">3</div></div><script>const canvas=document.getElementById("gameCanvas"),ctx=canvas.getContext("2d"),container=document.getElementById("gameContainer");let gameState="start",score=0,highScore=localStorage.getItem("catRunnerHighScore")||0,gameSpeed=6,frameCount=0,isDarkMode=!1,lastThemeToggleScore=0,nextSpawnTime=100;function updateThemeBadge(){document.getElementById("themeBadge").textContent=isDarkMode?"🌙 Night":"☀️ Day"}document.getElementById("highScore").textContent=highScore,updateThemeBadge();const cat={x:100,y:570,width:50,height:50,velocityY:0,gravity:.8,jumpForce:-15,grounded:!0,jump(){this.grounded&&"playing"===gameState&&(this.velocityY=this.jumpForce,this.grounded=!1)},update(){this.velocityY+=this.gravity,this.y+=this.velocityY;const t=canvas.height-150;this.y>=t&&(this.y=t,this.velocityY=0,this.grounded=!0)},draw(){canvas.height;ctx.strokeStyle="#FFA500",ctx.lineWidth=4,ctx.beginPath(),ctx.moveTo(this.x+5,this.y+25),ctx.quadraticCurveTo(this.x-10,this.y+15,this.x-5,this.y+35),ctx.stroke(),ctx.strokeStyle="#000",ctx.lineWidth=1,ctx.fillStyle="#FFA500",ctx.beginPath(),ctx.ellipse(this.x+25,this.y+30,20,15,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+40,this.y+15,15,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+30,this.y+8),ctx.lineTo(this.x+35,this.y-5),ctx.lineTo(this.x+43,this.y+8),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+43,this.y+8),ctx.lineTo(this.x+50,this.y-5),ctx.lineTo(this.x+55,this.y+8),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+35,this.y+12,3,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+45,this.y+12,3,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFA500";const t=3*Math.sin(.3*frameCount);ctx.fillRect(this.x+15,this.y+40,5,10+t),ctx.fillRect(this.x+35,this.y+40,5,10-t)}};cat.y=canvas.height-100;let obstacles=[];class Dog{constructor(){this.x=canvas.width,this.y=canvas.height-140,this.width=40,this.height=40,this.type="dog"}update(){this.x-=gameSpeed}draw(){const t=canvas.height-100;this.y=t-30,ctx.fillStyle="#8B4513",ctx.beginPath(),ctx.ellipse(this.x+25,this.y+20,18,12,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+8,this.y+10,12,10,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#D2691E",ctx.beginPath(),ctx.ellipse(this.x-3,this.y+12,8,6,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x-8,this.y+10,4,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFF",ctx.beginPath(),ctx.arc(this.x+5,this.y+6,4,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+4,this.y+6,2,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#8B4513",ctx.beginPath(),ctx.moveTo(this.x+12,this.y+2),ctx.lineTo(this.x+8,this.y-10),ctx.lineTo(this.x+4,this.y+3),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+8,this.y+3),ctx.lineTo(this.x+4,this.y-8),ctx.lineTo(this.x,this.y+4),ctx.fill(),ctx.fillStyle="#8B4513",ctx.fillRect(this.x+15,this.y+25,6,20),ctx.fillRect(this.x+32,this.y+25,6,20),ctx.fillStyle="#654321",ctx.beginPath(),ctx.ellipse(this.x+18,this.y+45,5,3,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+35,this.y+45,5,3,0,0,2*Math.PI),ctx.fill(),ctx.strokeStyle="#8B4513",ctx.lineWidth=4,ctx.beginPath(),ctx.moveTo(this.x+43,this.y+15),ctx.quadraticCurveTo(this.x+52,this.y+5,this.x+48,this.y+20),ctx.stroke(),ctx.strokeStyle="#000",ctx.lineWidth=1}}class Crow{constructor(){this.x=canvas.width;const t=canvas.height-100,e=canvas.height-150,i=Math.random();this.y=i<.5?t-45+20*Math.random():i<.8?e-50+35*Math.random():t-35+10*Math.random(),this.width=40,this.height=30,this.type="crow",this.wingOffset=0}update(){this.x-=gameSpeed,this.wingOffset+=.3}draw(){const t=5*Math.sin(this.wingOffset);ctx.fillStyle="#1a1a1a",ctx.beginPath(),ctx.moveTo(this.x+45,this.y+15),ctx.lineTo(this.x+55,this.y+10),ctx.lineTo(this.x+55,this.y+20),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+20,this.y+15,15,10,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+5,this.y+10,10,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFA500",ctx.beginPath(),ctx.moveTo(this.x-5,this.y+10),ctx.lineTo(this.x-15,this.y+12),ctx.lineTo(this.x-5,this.y+14),ctx.fill(),ctx.fillStyle="#FFF",ctx.beginPath(),ctx.arc(this.x+2,this.y+8,3,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+1,this.y+8,1.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#1a1a1a",ctx.beginPath(),ctx.moveTo(this.x+25,this.y+12),ctx.quadraticCurveTo(this.x+30,this.y-5+t,this.x+15,this.y+5),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+25,this.y+18),ctx.quadraticCurveTo(this.x+30,this.y+35-t,this.x+15,this.y+25),ctx.fill()}}class Owl{constructor(){this.x=canvas.width;const t=canvas.height-100,e=canvas.height-150,i=Math.random();this.y=i<.5?t-45+20*Math.random():i<.8?e-50+35*Math.random():t-35+10*Math.random(),this.width=45,this.height=35,this.type="owl",this.wingOffset=0}update(){this.x-=gameSpeed,this.wingOffset+=.3}draw(){const t=5*Math.sin(this.wingOffset);ctx.fillStyle="#D4D4D4",ctx.beginPath(),ctx.moveTo(this.x+45,this.y+15),ctx.lineTo(this.x+55,this.y+10),ctx.lineTo(this.x+55,this.y+20),ctx.fill(),ctx.fillStyle="#F5F5F5",ctx.beginPath(),ctx.ellipse(this.x+20,this.y+18,16,12,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#E0E0E0",ctx.beginPath(),ctx.ellipse(this.x+20,this.y+22,12,6,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#F5F5F5",ctx.beginPath(),ctx.arc(this.x+5,this.y+10,12,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#D4D4D4",ctx.beginPath(),ctx.moveTo(this.x+12,this.y+2),ctx.lineTo(this.x+8,this.y-8),ctx.lineTo(this.x+2,this.y+3),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+5,this.y+3),ctx.lineTo(this.x+2,this.y-6),ctx.lineTo(this.x-3,this.y+5),ctx.fill(),ctx.fillStyle="#FFD700",ctx.beginPath(),ctx.arc(this.x+2,this.y+8,5,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+10,this.y+8,5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x+1,this.y+8,2.5,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.arc(this.x+9,this.y+8,2.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFA500",ctx.beginPath(),ctx.moveTo(this.x-5,this.y+12),ctx.lineTo(this.x-12,this.y+14),ctx.lineTo(this.x-5,this.y+16),ctx.fill(),ctx.fillStyle="#E8E8E8",ctx.beginPath(),ctx.moveTo(this.x+25,this.y+15),ctx.quadraticCurveTo(this.x+30,this.y-3+t,this.x+15,this.y+7),ctx.fill(),ctx.beginPath(),ctx.moveTo(this.x+25,this.y+21),ctx.quadraticCurveTo(this.x+30,this.y+38-t,this.x+15,this.y+28),ctx.fill()}}class Rat{constructor(){this.x=canvas.width,this.y=canvas.height-100,this.width=35,this.height=28,this.type="rat",this.emerging=!0,this.emergeProgress=0}update(){this.x-=gameSpeed;const t=canvas.height-100;this.emerging&&(this.emergeProgress+=.05,this.emergeProgress>=1&&(this.emergeProgress=1,this.emerging=!1),this.y=t-25*this.emergeProgress)}draw(){const t=this.y;canvas.height;ctx.strokeStyle="#FFB6C1",ctx.lineWidth=2,ctx.beginPath(),ctx.moveTo(this.x+30,t+18),ctx.quadraticCurveTo(this.x+45,t+24,this.x+42,t+30),ctx.stroke(),ctx.strokeStyle="#000",ctx.lineWidth=1,ctx.fillStyle="#808080",ctx.beginPath(),ctx.ellipse(this.x+18,t+15,15,11,0,0,2*Math.PI),ctx.fill(),ctx.beginPath(),ctx.ellipse(this.x+3,t+12,9,7,0,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFB6C1",ctx.beginPath(),ctx.arc(this.x+1,t+5,6,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#808080",ctx.beginPath(),ctx.arc(this.x+1,t+5,3.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFB6C1",ctx.beginPath(),ctx.arc(this.x+6,t+7,5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#808080",ctx.beginPath(),ctx.arc(this.x+6,t+7,3,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FF0000",ctx.beginPath(),ctx.arc(this.x-1,t+10,2.5,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#000",ctx.beginPath(),ctx.arc(this.x-2,t+10,1.2,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#FFB6C1",ctx.beginPath(),ctx.arc(this.x-6,t+13,2.5,0,2*Math.PI),ctx.fill(),ctx.strokeStyle="#000",ctx.lineWidth=.5,ctx.beginPath(),ctx.moveTo(this.x-5,t+12),ctx.lineTo(this.x-12,t+9),ctx.stroke(),ctx.beginPath(),ctx.moveTo(this.x-5,t+13),ctx.lineTo(this.x-12,t+13),ctx.stroke(),ctx.beginPath(),ctx.moveTo(this.x-5,t+14),ctx.lineTo(this.x-12,t+17),ctx.stroke(),ctx.fillStyle="#FFF",ctx.fillRect(this.x-8,t+14,2,3),ctx.fillRect(this.x-6,t+14,2,3)}}function spawnObstacle(){const t=Math.random();let e;e=t<.45?"dog":t<.75?isDarkMode?"owl":"crow":"rat";const i="dog"===e&&Math.random()<.4;if("dog"===e)if(i){const t=new Dog,e=new Dog,i=canvas.height-100;t.y=i-30,e.y=i-65,t.x=canvas.width,e.x=canvas.width,obstacles.push(t,e)}else obstacles.push(new Dog);else if("crow"===e||"owl"===e){const t="owl"===e?Owl:Crow;obstacles.push(new t)}else{const t=Math.floor(3*Math.random())+1;for(let e=0;e<t;e++){const t=new Rat;t.x=canvas.width+40*e,obstacles.push(t)}}const c=Math.max(.65,1-.015*(gameSpeed-6)),a=Math.floor(45*c),h=Math.floor(75*c);nextSpawnTime=frameCount+a+Math.random()*(h-a)}function checkCollision(t,e){const i=t.x+10,c=t.y+5,a=t.width-20,h=t.height-10,s=e.x+5,l=e.y+5,x=e.width-10,n=e.height-10;return i<s+x&&i+a>s&&c<l+n&&c+h>l}function gameOver(){gameState="gameover",document.getElementById("finalScore").textContent=score,document.getElementById("gameOverScreen").style.display="block",document.getElementById("hud").classList.add("hidden"),score>highScore&&(highScore=score,localStorage.setItem("catRunnerHighScore",highScore),document.getElementById("highScore").textContent=highScore)}function startCountdown(){document.getElementById("startScreen").style.display="none",document.getElementById("gameOverScreen").style.display="none",document.getElementById("hud").classList.remove("hidden"),gameState="countdown";let t=3;const e=document.getElementById("countdown");e.style.display="block",e.textContent=t;const i=setInterval(()=>{t--,t>0?e.textContent=t:0===t?e.textContent="GO!":(e.style.display="none",clearInterval(i),startGame())},1e3)}function startGame(){gameState="playing",score=0,gameSpeed=6,obstacles=[],cat.y=canvas.height-150,cat.velocityY=0,document.getElementById("score").textContent=score,document.getElementById("hud").classList.remove("hidden"),frameCount=0,isDarkMode=!1,lastThemeToggleScore=0,nextSpawnTime=100,updateThemeBadge(),gameLoop()}function drawGround(){const t=canvas.height-100;isDarkMode?(ctx.fillStyle="#1a1a1a",ctx.fillRect(0,t,canvas.width,100),ctx.fillStyle="#0d2d0d",ctx.fillRect(0,t-5,canvas.width,8)):(ctx.fillStyle="#4a4035",ctx.fillRect(0,t,canvas.width,100),ctx.fillStyle="#2d4a1a",ctx.fillRect(0,t-5,canvas.width,8))}function drawBackground(){const t=canvas.height-100;if(isDarkMode){const e=ctx.createLinearGradient(0,0,0,t);e.addColorStop(0,"#000000"),e.addColorStop(.5,"#0d0d1a"),e.addColorStop(1,"#1a1a2e"),ctx.fillStyle=e,ctx.fillRect(0,0,canvas.width,t),ctx.fillStyle=`rgba(255, 200, 200, ${.3+.2*Math.sin(.1*frameCount)})`;for(let e=0;e<40;e++){const i=(73*e+.2*frameCount)%canvas.width,c=37*e%(t-50);ctx.beginPath(),ctx.arc(i,c,1,0,2*Math.PI),ctx.fill()}ctx.fillStyle="#8B0000",ctx.beginPath(),ctx.arc(canvas.width-150,80,40,0,2*Math.PI),ctx.fill(),ctx.fillStyle="#1a0000",ctx.beginPath(),ctx.arc(canvas.width-140,75,35,0,2*Math.PI),ctx.fill(),ctx.fillStyle="rgba(30, 30, 50, 0.6)",drawCloud(100-.5*frameCount%(canvas.width+100),60),drawCloud(400-.5*frameCount%(canvas.width+100),90),drawCloud(700-.5*frameCount%(canvas.width+100),50)}else{const e=ctx.createLinearGradient(0,0,0,t);e.addColorStop(0,"#4a4a5a"),e.addColorStop(.5,"#5a5a6a"),e.addColorStop(1,"#6a6a7a"),ctx.fillStyle=e,ctx.fillRect(0,0,canvas.width,t),ctx.fillStyle="#CC6600",ctx.beginPath(),ctx.arc(canvas.width-150,80,40,0,2*Math.PI),ctx.fill(),ctx.fillStyle="rgba(60, 60, 80, 0.9)",drawCloud(100-.5*frameCount%(canvas.width+100),60),drawCloud(400-.5*frameCount%(canvas.width+100),90),drawCloud(700-.5*frameCount%(canvas.width+100),50),ctx.fillStyle="rgba(40, 40, 60, 0.7)",drawCloud(150-.3*frameCount%(canvas.width+100),80),drawCloud(500-.3*frameCount%(canvas.width+100),110)}}function drawCloud(t,e){ctx.beginPath(),ctx.arc(t,e,20,0,2*Math.PI),ctx.arc(t+25,e-10,25,0,2*Math.PI),ctx.arc(t+50,e,20,0,2*Math.PI),ctx.arc(t+25,e+5,15,0,2*Math.PI),ctx.fill()}function gameLoop(){"playing"===gameState&&(ctx.clearRect(0,0,canvas.width,canvas.height),frameCount++,drawBackground(),drawGround(),cat.update(),cat.draw(),frameCount>=nextSpawnTime&&spawnObstacle(),obstacles.forEach((t,e)=>{t.update(),t.draw(),t.x+t.width<0&&obstacles.splice(e,1),checkCollision(cat,t)&&gameOver()}),"playing"===gameState&&(frameCount%10==0&&(score++,document.getElementById("score").textContent=score,score%50==0&&gameSpeed<30&&(gameSpeed+=.8),score>0&&score%300==0&&score!==lastThemeToggleScore&&(isDarkMode=!isDarkMode,lastThemeToggleScore=score,updateThemeBadge())),requestAnimationFrame(gameLoop)))}function resizeCanvas(){const t=container.clientWidth,e=container.clientHeight;canvas.width=t,canvas.height=e,cat.y=canvas.height-150,"start"===gameState&&drawStartScreen()}function drawStartScreen(){drawBackground(),drawGround()}document.addEventListener("keydown",t=>{"Space"!==t.code&&"ArrowUp"!==t.code||(t.preventDefault(),cat.jump())}),canvas.addEventListener("click",()=>{cat.jump()}),resizeCanvas(),window.addEventListener("resize",resizeCanvas),drawStartScreen()</script></body></html>
